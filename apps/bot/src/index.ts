@@ -1,5 +1,6 @@
 import express from 'express'
 import webhookRouter from './routes/webhook'
+import clockRouter from './routes/clock'
 import { verifyLineSignature } from './middleware/verifySignature'
 
 const app = express()
@@ -16,6 +17,8 @@ app.use(
   verifyLineSignature(process.env.LINE_CHANNEL_SECRET!),
   webhookRouter
 )
+
+app.use('/api/clock', clockRouter)
 
 app.listen(PORT, () => {
   console.log(`LINE Bot server running on port ${PORT}`)
