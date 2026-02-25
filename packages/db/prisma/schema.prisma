@@ -1,0 +1,141 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Company {
+  id                String        @id @default(cuid())
+  name              String
+  lineLoginChannelId String?
+  lineBotChannelId  String?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  
+  employees         Employee[]
+  checkpoints       CheckPoint[]
+  schedules         Schedule[]
+}
+
+model Employee {
+  id          String       @id @default(cuid())
+  lineUserId  String       @unique
+  name        String
+  email       String?
+  phone       String?
+  role        Role         @default(STAFF)
+  status      Status       @default(ACTIVE)
+  companyId   String
+  company     Company      @relation(fields: [companyId], references: [id])
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  
+  clockRecords  ClockRecord[]
+  dailyHours    DailyWorkHours[]
+  schedule      ScheduleAssignment?
+}
+
+enum Role {
+  STAFF
+  ADMIN
+  SUPER_ADMIN
+}
+
+enum Status {
+  ACTIVE
+  INACTIVE
+  TERMINATED
+}
+
+model ClockRecord {
+  id           String       @id @default(cuid())
+  employeeId   String
+  employee     Employee     @relation(fields: [employeeId], references: [id])
+  type         ClockType
+  time         DateTime
+  latitude     Float?
+  longitude    Float?
+  accuracy     Float?
+  locationType LocationType?
+  checkpointId String?
+  checkpoint   CheckPoint?  @relation(fields: [checkpointId], references: [id])
+  note         String?
+  createdAt    DateTime     @default(now())
+  
+  @@index([employeeId, time])
+  @@index([employeeId, type, time])
+}
+
+enum ClockType {
+  CLOCK_IN
+  CLOCK_OUT
+}
+
+enum LocationType {
+  GPS
+  WIFI
+  MANUAL
+}
+
+model CheckPoint {
+  id          String    @id @default(cuid())
+  name        String
+  address     String?
+  latitude    Float
+  longitude   Float
+  radius      Float     @default(100)
+  wifiBssids  String[]
+  isActive    Boolean   @default(true)
+  companyId   String
+  company     Company   @relation(fields: [companyId], references: [id])
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  
+  clockRecords ClockRecord[]
+}
+
+model DailyWorkHours {
+  id             String    @id @default(cuid())
+  employeeId     String
+  employee       Employee  @relation(fields: [employeeId], references: [id])
+  date           DateTime  @db.Date
+  clockIn        DateTime?
+  clockOut       DateTime?
+  regularHours   Float     @default(0)
+  overtimeHours  Float     @default(0)
+  lateMinutes    Int       @default(0)
+  earlyLeaveMins Int       @default(0)
+  note           String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  
+  @@unique([employeeId, date])
+  @@index([employeeId, date])
+}
+
+model Schedule {
+  id          String              @id @default(cuid())
+  name        String
+  startTime   String
+  endTime     String
+  graceMinutes Int                @default(15)
+  companyId   String
+  company     Company             @relation(fields: [companyId], references: [id])
+  assignments ScheduleAssignment[]
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+}
+
+model ScheduleAssignment {
+  id           String    @id @default(cuid())
+  employeeId   String    @unique
+  employee     Employee  @relation(fields: [employeeId], references: [id])
+  scheduleId   String
+  schedule     Schedule  @relation(fields: [scheduleId], references: [id])
+  workDays     Int[]
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
